@@ -48,10 +48,25 @@ const order = objectSchema({
 })
 
 export function orderRoutes(app: FastifyInstance, db: DataSource) {
-  app.post<{ Params: { userId: string }; Body: OrderInput }>(
+  app.post<{
+    Params: { userId: string }
+    Body: OrderInput
+    Headers: { 'idempotency-key'?: string }
+  }>(
     '/users/:userId/orders',
     {
-      schema: { params: userParams, querystring: emptyQuery, body, response: { 201: order } },
+      schema: {
+        params: userParams,
+        querystring: emptyQuery,
+        body,
+        response: { 201: order },
+        headers: {
+          type: 'object',
+          properties: {
+            'idempotency-key': { type: 'string', pattern: '^[A-Za-z0-9._:-]{1,128}$' },
+          },
+        },
+      },
       onRequest: (request, _reply, done) => {
         if (
           request.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !==
@@ -64,7 +79,9 @@ export function orderRoutes(app: FastifyInstance, db: DataSource) {
     },
     async (request, reply) => {
       const userId = parseUserId(request.params.userId)
-      const result = await placeOrder(db, userId, request.body)
+      const key = request.headers['idempotency-key']
+      const { order: result, replayed } = await placeOrder(db, userId, request.body, key)
+      if (key) reply.header('Idempotency-Replayed', String(replayed))
       return reply
         .code(201)
         .header('Location', '/users/' + userId + '/orders/' + result.id)

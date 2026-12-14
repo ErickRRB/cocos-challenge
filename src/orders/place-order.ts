@@ -3,11 +3,17 @@ import { loadAccount, requireUser } from '../db/account-queries.js'
 import { instrumentsById } from '../db/market-queries.js'
 import { ApiError } from '../http.js'
 import { evaluateOrder, type OrderInput } from './evaluate-order.js'
+import { canonicalRequest, remember, replay } from './idempotency.js'
 
-export function placeOrder(db: DataSource, userId: number, input: OrderInput) {
+export function placeOrder(db: DataSource, userId: number, input: OrderInput, key?: string) {
   return db.transaction('READ COMMITTED', async (manager) => {
     // Read the ledger in a new statement AFTER obtaining the per-account lock.
     await requireUser(manager, userId, true)
+    const body = key ? canonicalRequest(input) : undefined
+    if (key && body) {
+      const saved = await replay(manager, userId, key, body)
+      if (saved) return { order: saved, replayed: true }
+    }
     const [instrument] = await instrumentsById(manager, [input.instrumentId])
     if (!instrument)
       throw new ApiError(404, 'INSTRUMENT_NOT_FOUND', 'El instrumento no existe.', 'instrumentId')
@@ -29,6 +35,8 @@ export function placeOrder(db: DataSource, userId: number, input: OrderInput) {
       ],
     )
     if (!created) throw new Error('Order insert returned no id')
-    return { id: created.id, userId, ...order }
+    const result = { id: created.id, userId, ...order }
+    if (key && body) await remember(manager, key, body, result)
+    return { order: result, replayed: false }
   })
 }

@@ -20,6 +20,7 @@ services:
     volumes:
       - dev-data:/var/lib/postgresql/data
       - ./db/database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+      - ./db/idempotency.sql:/docker-entrypoint-initdb.d/02-idempotency.sql:ro
 
   api:
     build:
@@ -44,6 +45,7 @@ services:
       - /var/lib/postgresql/data
     volumes:
       - ./db/database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+      - ./db/idempotency.sql:/docker-entrypoint-initdb.d/02-idempotency.sql:ro
 
   tests:
     profiles: [test]
