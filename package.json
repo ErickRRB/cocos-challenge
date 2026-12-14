@@ -1,0 +1,40 @@
+{
+  "name": "cocos-challenge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || >=24.11.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration",
+    "test:db": "docker compose --env-file .env.example -p cocos-challenge-test --profile test up --build --abort-on-container-exit --exit-code-from tests db-test tests",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build",
+    "compose": "docker compose --env-file .env.example"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0",
+    "fastify": "^5.0.0",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^10.0.0",
+    "prettier": "^3.6.0",
+    "tsx": "^4.20.0",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}
