@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, assert, beforeAll, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
 import { placeOrder } from '../../src/orders/place-order.js'
 import { testDatabase } from '../fixtures/database.js'
@@ -99,6 +99,31 @@ it('leaves the key free after invalid requests and unavailable prices', async ()
   expect((await submit(first, id, { ...payload, instrumentId: 3 }, 'valid')).statusCode).toBe(422)
   expect((await submit(first, id, payload, 'valid')).statusCode).toBe(201)
   expect(await orderCount(db, id)).toBe(12)
+})
+
+it('never reprices a market retry after a new close changes the affordable quantity', async () => {
+  const id = await copyAccount(db)
+  const [instrument] = await db.query<{ id: number }[]>(
+    "INSERT INTO instruments (ticker,name,type) VALUES ('RTRY','Retry','ACCIONES') RETURNING id",
+  )
+  assert(instrument)
+  const payload = { ...market, instrumentId: instrument.id, amount: '100.00' }
+  await db.query(
+    "INSERT INTO marketdata (instrumentid, date, close) VALUES ($1, '2023-07-13', 50)",
+    [instrument.id],
+  )
+  const original = await submit(first, id, payload, 'same')
+  expect(original.json()).toMatchObject({ price: '50.00', quantity: 2 })
+  await db.query(
+    "INSERT INTO marketdata (instrumentid, date, close) VALUES ($1, '2023-07-14', 100)",
+    [instrument.id],
+  )
+  expect((await submit(second, id, payload, 'same')).payload).toBe(original.payload)
+  expect((await submit(second, id, payload, 'new')).json()).toMatchObject({
+    price: '100.00',
+    quantity: 1,
+  })
+  expect(await orderCount(db, id)).toBe(13)
 })
 
 it('rolls back the order if PostgreSQL cannot store the replay record', async () => {
