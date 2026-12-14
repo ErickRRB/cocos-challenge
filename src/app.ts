@@ -2,6 +2,7 @@ import Fastify from 'fastify'
 import type { DataSource } from 'typeorm'
 import { registerErrors } from './http.js'
 import { portfolioRoutes } from './portfolio/routes.js'
+import { instrumentRoutes } from './instruments/routes.js'
 
 export function buildApp(database: DataSource, logger = false) {
   const app = Fastify({
@@ -20,5 +21,6 @@ export function buildApp(database: DataSource, logger = false) {
 
   registerErrors(app)
   portfolioRoutes(app, database)
+  instrumentRoutes(app, database)
   return app
 }

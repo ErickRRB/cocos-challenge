@@ -10,7 +10,7 @@ export interface Instrument {
   previousClose: string | null
 }
 
-const latest = `
+export const latestInstruments = `
   SELECT i.id, i.ticker, i.name, i.type, m.close AS "lastPrice",
          m.date::text AS "priceDate", m.previousclose AS "previousClose"
   FROM instruments i
@@ -23,7 +23,7 @@ const latest = `
 
 export function instrumentsById(manager: EntityManager, ids: number[]) {
   return manager.query<Instrument[]>(
-    latest + ' WHERE i.id = ANY($1::int[]) ORDER BY i.ticker, i.id',
+    latestInstruments + ' WHERE i.id = ANY($1::int[]) ORDER BY i.ticker, i.id',
     [ids],
   )
 }
