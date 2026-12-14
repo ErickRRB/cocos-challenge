@@ -1,6 +1,6 @@
 # Contratos HTTP de la API de Cocos
 
-Propuesta para revisar antes de implementar. Los ejemplos usan los [datos del usuario 1](portfolio-usuario-1.md) y las [reglas de negocio acordadas](decisiones-de-negocio.md). Los identificadores de órdenes nuevas son ilustrativos. Cada ejemplo es independiente.
+Los ejemplos usan los [datos del usuario 1](portfolio-usuario-1.md) y las [reglas de negocio acordadas](decisiones-de-negocio.md). Los identificadores de órdenes nuevas son ilustrativos. Cada ejemplo de este documento es independiente. La [colección de REST Client](../examples/cocos.http) permite probar el flujo completo en orden.
 
 | Operación | Respuesta esperada |
 |---|---|
@@ -120,6 +120,19 @@ Se exige exactamente uno entre `quantity` y `amount`. En ambos lados, la cantida
 
 **Una orden confirmada en la base devuelve [201 Created](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.2).** El cliente consulta `status` para conocer el resultado. La cabecera `Location` identifica la orden, por ejemplo `/users/1/orders/12`. El alcance no incluye una consulta individual de órdenes.
 
+### Reintentos con Idempotency-Key
+
+El cliente puede enviar la cabecera `Idempotency-Key: demo-pamp-001` para identificar una intención de compra o venta. Se aceptan de 1 a 128 caracteres ASCII entre letras, dígitos, punto, guion, guion bajo y dos puntos. La clave distingue mayúsculas. Sin cabecera, cada envío válido genera una orden independiente.
+
+| Solicitud | Resultado |
+|---|---|
+| Primera solicitud válida con esa clave para ese usuario | `201`, `Idempotency-Replayed: false` |
+| Mismo usuario, clave e instrucciones | El mismo `201`, cuerpo y `Location` con `Idempotency-Replayed: true`, incluso si la primera orden fue rechazada |
+| Mismo usuario y clave con instrucciones distintas | `409 IDEMPOTENCY_KEY_CONFLICT`. No se crea otra orden |
+| Otro usuario con la misma clave | Se procesa de forma independiente |
+
+El orden de los campos y los ceros decimales no cambian la solicitud. Por ejemplo, `"10000"` y `"10000.00"` son equivalentes. Cambiar el monto o sustituirlo por la cantidad calculada sí cambia la intención. Si llega un reintento durante el primer envío, espera su resolución. La respuesta se conserva en PostgreSQL sin vencimiento automático y sobrevive a reinicios de la API. Los errores previos a la confirmación no consumen la clave.
+
 ### Compra de mercado por monto
 
 Solicitud con la disponibilidad original del usuario 1.
@@ -216,7 +229,7 @@ Respuesta `201 Created`. El monto original supera el disponible aunque la única
 
 `quantity` corresponde a `orders.size`. `price` es el precio utilizado para evaluar la orden. `orderValue` siempre equivale a cantidad × precio, incluso cuando se rechaza. Solo `FILLED` modifica efectivo y tenencia. Solo `NEW` reserva recursos. Un rechazo deja los $950 intactos.
 
-`requestedAmount` y `rejectionReason` se comunican en la respuesta de creación. Se conserva el esquema actual, que no permite recuperarlos luego desde `orders`. Los motivos posibles son `INSUFFICIENT_FUNDS` y `INSUFFICIENT_SHARES`. Las órdenes aceptadas devuelven `null` como motivo.
+`requestedAmount` y `rejectionReason` se comunican en la respuesta de creación. Con clave, la respuesta queda en `api.order_requests` para reproducirla. La tabla original `orders` no incluye esos campos. Los motivos posibles son `INSUFFICIENT_FUNDS` y `INSUFFICIENT_SHARES`. Las órdenes aceptadas devuelven `null` como motivo.
 
 ## Respuestas de error
 
@@ -239,10 +252,12 @@ Ejemplo de `422 Unprocessable Content` para una `MARKET` de PGR.
 | 400 | `VALIDATION_ERROR` | JSON inválido, campo desconocido, tipos incorrectos, monto y cantidad juntos o ausentes, precio en `MARKET` o falta de precio en `LIMIT` |
 | 404 | `USER_NOT_FOUND` | Usuario inexistente |
 | 404 | `INSTRUMENT_NOT_FOUND` | Instrumento inexistente |
+| 409 | `IDEMPOTENCY_KEY_CONFLICT` | El usuario ya registró otra solicitud con la misma clave |
+| 413 | `VALIDATION_ERROR` | El cuerpo supera el límite de tamaño |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | El cuerpo de la orden no se envió como JSON |
 | 422 | `INSTRUMENT_NOT_TRADABLE` | El instrumento existe pero no es una acción, por ejemplo ARS |
 | 422 | `MARKET_PRICE_UNAVAILABLE` | Falta un cierre válido para ejecutar una `MARKET` |
 | 422 | `QUANTITY_OUT_OF_RANGE` | El monto da cero acciones o una cantidad que supera la capacidad de `orders.size` |
 | 500 | `INTERNAL_ERROR` | Fallo interno. No exponer consultas, credenciales ni detalles de PostgreSQL. |
 
-Un error de validación o de procesamiento previo no genera un registro. Si falla la persistencia se revierte la transacción. Si se pierde la conexión al confirmar, el cliente podría desconocer el resultado. La idempotencia está prevista para después de los requisitos principales. Hasta entonces, repetir el envío podría crear una segunda orden.
+Un error de validación o de procesamiento previo no genera un registro. Si falla la persistencia se revierte la transacción. Ante una desconexión o una respuesta incierta, repetir la solicitud con su clave original. Para una nueva intención se utiliza una clave nueva.

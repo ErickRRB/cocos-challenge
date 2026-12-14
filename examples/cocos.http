@@ -1,0 +1,100 @@
+@baseUrl = http://127.0.0.1:3000
+@userId = 1
+@key = demo-pamp-001
+
+### Cuenta inicial con los datos originales
+GET {{baseUrl}}/users/{{userId}}/portfolio
+
+### Búsqueda por ticker
+GET {{baseUrl}}/instruments?query=pamp
+
+### Búsqueda por nombre sin cotización
+GET {{baseUrl}}/instruments?query=phoenix
+
+### Compra por monto. 201 FILLED por 10 acciones a $925,85
+POST {{baseUrl}}/users/{{userId}}/orders
+Content-Type: application/json
+Idempotency-Key: {{key}}
+
+{
+  "instrumentId": 47,
+  "side": "BUY",
+  "type": "MARKET",
+  "amount": "10000.00"
+}
+
+### Reintento equivalente. 201 con el mismo id e Idempotency-Replayed true
+POST {{baseUrl}}/users/{{userId}}/orders
+Content-Type: application/json
+Idempotency-Key: {{key}}
+
+{
+  "side": "BUY",
+  "type": "MARKET",
+  "instrumentId": 47,
+  "amount": "10000"
+}
+
+### Misma clave con otra intención. 409 IDEMPOTENCY_KEY_CONFLICT
+POST {{baseUrl}}/users/{{userId}}/orders
+Content-Type: application/json
+Idempotency-Key: {{key}}
+
+{
+  "instrumentId": 47,
+  "side": "BUY",
+  "type": "MARKET",
+  "quantity": 10
+}
+
+### Venta límite. 201 NEW con 30 acciones reservadas
+POST {{baseUrl}}/users/{{userId}}/orders
+Content-Type: application/json
+Idempotency-Key: demo-venta-001
+
+{
+  "instrumentId": 47,
+  "side": "SELL",
+  "type": "LIMIT",
+  "quantity": 30,
+  "price": "950.00"
+}
+
+### Venta sin tenencia disponible. 201 REJECTED
+POST {{baseUrl}}/users/{{userId}}/orders
+Content-Type: application/json
+Idempotency-Key: demo-rechazada-001
+
+{
+  "instrumentId": 31,
+  "side": "SELL",
+  "type": "MARKET",
+  "quantity": 1
+}
+
+### PGR sin cotización. 422 sin registro
+POST {{baseUrl}}/users/{{userId}}/orders
+Content-Type: application/json
+
+{
+  "instrumentId": 3,
+  "side": "BUY",
+  "type": "MARKET",
+  "quantity": 10
+}
+
+### Compra límite de PGR. 201 NEW con $1.000 reservados
+POST {{baseUrl}}/users/{{userId}}/orders
+Content-Type: application/json
+Idempotency-Key: demo-pgr-001
+
+{
+  "instrumentId": 3,
+  "side": "BUY",
+  "type": "LIMIT",
+  "quantity": 10,
+  "price": "100.00"
+}
+
+### Con las solicitudes anteriores quedan $617.241,50 y 20 PAMP disponibles
+GET {{baseUrl}}/users/{{userId}}/portfolio
