@@ -1,5 +1,9 @@
 # Cocos Challenge
 
+[**Probar la demo online**](https://cocos-challenge-demo.eriickramiirez.workers.dev/)
+
+Cada sesión empieza con el portfolio del usuario 1. Buscá un activo, enviá una orden y revisá su estado en **Órdenes**. **Reiniciar demo** vuelve a los datos originales. Las operaciones son simuladas y solo afectan a tu sesión.
+
 API REST para consultar el portfolio, buscar acciones y enviar órdenes de compra o venta. Usa Node.js 22, TypeScript, Fastify, TypeORM, PostgreSQL 17 y `decimal.js`. Funciona sin autenticación, según la [consigna](https://github.com/cocoscap/cocos-challenge/blob/main/backend-challenge.md).
 
 ## Ejecutar con Docker Compose
@@ -78,3 +82,8 @@ docker compose --env-file .env.example exec -T db psql -U cocos -d cocos -v ON_E
 - [Reglas de negocio](docs/decisiones-de-negocio.md)
 - [Cálculos y casos de prueba del usuario 1](docs/portfolio-usuario-1.md)
 - [Arquitectura del proyecto](docs/arquitectura.md)
+- [Implementación y pruebas de la demo](demo/README.md)
+
+<https://chatgpt.com/s/cx_6b204b21ae7c8191b0ed3ae041a64f98>
+
+<https://chatgpt.com/s/cx_6b204b3bb9a08191b8742a0fd118f7ae>
