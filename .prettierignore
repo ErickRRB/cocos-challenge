@@ -2,3 +2,6 @@ docs/
 package-lock.json
 dist/
 coverage/
+demo/.cloudflare/
+demo/test-results/
+demo/package-lock.json

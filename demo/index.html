@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#f5f7f7" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <title>Cocos Challenge · Portfolio demo</title>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <img alt="" width="34" height="34" src="/mark.svg" />Cocos <small>Demo</small>
+        </div>
+        <button id="search" aria-label="Buscar activos">
+          <i data-lucide="search"></i><span>Buscar activos</span><kbd>/</kbd>
+        </button>
+        <button class="quiet reset" id="reset" aria-label="Reiniciar demo">
+          <i data-lucide="rotate-ccw"></i><span>Reiniciar demo</span>
+        </button>
+        <div class="account"><i data-lucide="user-round"></i><span>Cuenta 10001</span></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="title">
+        <h1>Mi portfolio</h1>
+        <span><i data-lucide="calendar-days"></i>Precios al 14 jul 2023</span>
+      </div>
+      <div class="layout">
+        <section class="left">
+          <section class="balance" aria-label="Resumen de cuenta">
+            <svg
+              id="waves"
+              viewBox="0 0 740 248"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            ></svg>
+            <div class="balanceTitle">
+              Patrimonio total
+              <button class="eye" id="eye" aria-label="Ocultar saldos">
+                <i data-lucide="eye"></i>
+              </button>
+            </div>
+            <div class="total"><strong id="total">—</strong><span>ARS</span></div>
+            <div class="summary">
+              <div>
+                <span><i data-lucide="wallet"></i>Disponible</span><b id="free">—</b>
+              </div>
+              <div>
+                <span><i data-lucide="lock-keyhole"></i>Reservado</span><b id="held">—</b>
+              </div>
+              <div>
+                <span><i data-lucide="chart-pie"></i>En activos</span><b id="invested">—</b>
+              </div>
+            </div>
+          </section>
+          <section class="positions panel" aria-label="Detalle de la cuenta">
+            <nav aria-label="Detalle del portfolio">
+              <button id="holdings" aria-pressed="true">Tenencias</button>
+              <button id="history" aria-pressed="false">Órdenes</button>
+            </nav>
+            <div id="table"></div>
+          </section>
+        </section>
+        <form class="panel" id="ticket" novalidate>
+          <h2>Nueva orden</h2>
+          <div class="switch side" role="group" aria-label="Operación">
+            <button type="button" id="buy" aria-pressed="true">Comprar</button
+            ><button type="button" id="sell" aria-pressed="false">Vender</button>
+          </div>
+          <span class="label">Activo</span>
+          <button type="button" id="asset" class="input" aria-label="Elegir activo">
+            <span id="chosen"></span><i data-lucide="chevron-down"></i>
+          </button>
+          <span class="label">Tipo de orden</span>
+          <div class="switch" role="group" aria-label="Tipo de orden">
+            <button type="button" id="market" aria-pressed="true">Mercado</button
+            ><button type="button" id="limit" aria-pressed="false">Límite</button>
+          </div>
+          <div class="label pair">
+            <label id="unitLabel" for="units">Cantidad</label>
+            <button type="button" id="mode">
+              <i data-lucide="arrow-left-right"></i><span id="modeText">Usar monto</span>
+            </button>
+          </div>
+          <div class="input stepper">
+            <button type="button" aria-label="Restar" id="minus">
+              <i data-lucide="minus"></i>
+            </button>
+            <input id="units" value="1" autocomplete="off" inputmode="numeric" maxlength="18" />
+            <button type="button" aria-label="Sumar" id="plus"><i data-lucide="plus"></i></button>
+          </div>
+          <div id="limitField" hidden>
+            <label class="label" for="price">Precio límite por acción</label>
+            <div class="input price">
+              $<input
+                id="price"
+                autocomplete="off"
+                inputmode="decimal"
+                placeholder="0,00"
+                maxlength="11"
+              />
+            </div>
+          </div>
+          <div class="quote">
+            <div class="pair">
+              <span id="priceLabel">Último precio</span><span id="last">—</span>
+            </div>
+            <div class="pair">
+              <span id="resources">Disponible</span><span id="available">—</span>
+            </div>
+            <div class="pair estimate">
+              <span>Total estimado</span><strong id="value">—</strong>
+            </div>
+          </div>
+          <button class="primary" id="submit" disabled>
+            <span id="submitLabel">Comprar</span><i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+      </div>
+      <footer>
+        <span
+          ><i data-lucide="flask-conical"></i>Simulación con datos históricos · Sin dinero
+          real</span
+        >
+        <a href="https://github.com/ErickRRB/cocos-challenge" target="_blank" rel="noreferrer"
+          >Ver en GitHub <i data-lucide="arrow-up-right"></i
+        ></a>
+      </footer>
+    </main>
+    <dialog id="picker" aria-labelledby="pickerTitle">
+      <div class="pair">
+        <h2 id="pickerTitle">Buscar activos</h2>
+        <button class="close" aria-label="Cerrar"><i data-lucide="x"></i></button>
+      </div>
+      <div class="input finder">
+        <i data-lucide="search"></i
+        ><input
+          type="search"
+          aria-label="Ticker o nombre"
+          id="query"
+          placeholder="Ticker o nombre"
+          autocomplete="off"
+          autofocus
+        />
+      </div>
+      <div id="results"></div>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle">¿Reiniciar la demo?</h2>
+      <p>Vas a volver al portfolio original. Las órdenes de tu sesión dejarán de aparecer.</p>
+      <div class="pair">
+        <button class="close quiet">Cancelar</button
+        ><button class="primary" id="restart">Reiniciar</button>
+      </div>
+    </dialog>
+    <div id="loading" role="status" aria-label="Cargando portfolio">
+      <img src="/mark.svg" alt="" />
+    </div>
+    <div id="notice" role="status" aria-live="polite" hidden>
+      <span></span><button id="retry">Reintentar</button
+      ><button aria-label="Cerrar aviso" id="dismiss"><i data-lucide="x"></i></button>
+    </div>
+    <script type="module" src="/ui/main.ts"></script>
+  </body>
+</html>

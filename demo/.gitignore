@@ -1,0 +1,6 @@
+.cloudflare/
+.worker*
+test-results/
+playwright-report/
+.vite/
+.dev.vars*
