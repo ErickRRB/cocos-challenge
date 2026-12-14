@@ -1,24 +1,16 @@
 import { Decimal } from 'decimal.js'
 import { assert, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
-import { createDataSource } from '../../src/db/data-source.js'
+import { testDatabase } from '../fixtures/database.js'
 
 it('connects to the isolated seed, keeps decimal precision and closes the pool', async () => {
-  const url = new URL(process.env.TEST_DATABASE_URL ?? '')
-  if (
-    url.pathname !== '/cocos_test' ||
-    !['db-test', 'localhost', '127.0.0.1'].includes(url.hostname)
-  ) {
-    throw new Error('Expected a local cocos_test database')
-  }
-
-  const db = createDataSource(url.href)
+  const db = testDatabase()
   const app = buildApp(db)
   try {
     await app.ready()
     const [row] = await db.query<{ database: string; price: string; orders: number }[]>(`
       SELECT current_database() AS database, m.close AS price,
-             (SELECT count(*)::int FROM orders) AS orders
+             (SELECT count(*)::int FROM orders WHERE userid = 1) AS orders
       FROM marketdata m
       JOIN instruments i ON i.id = m.instrumentid
       WHERE i.ticker = 'PAMP'

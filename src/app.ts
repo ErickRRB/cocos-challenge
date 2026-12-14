@@ -1,5 +1,7 @@
 import Fastify from 'fastify'
 import type { DataSource } from 'typeorm'
+import { registerErrors } from './http.js'
+import { portfolioRoutes } from './portfolio/routes.js'
 
 export function buildApp(database: DataSource, logger = false) {
   const app = Fastify({
@@ -16,5 +18,7 @@ export function buildApp(database: DataSource, logger = false) {
     if (database.isInitialized) await database.destroy()
   })
 
+  registerErrors(app)
+  portfolioRoutes(app, database)
   return app
 }
