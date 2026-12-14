@@ -1,22 +1,28 @@
-import type { Decimal } from 'decimal.js'
+import { Fraction } from 'fraction.js'
+import { DomainError } from '../domain.js'
 import { Money } from './money.js'
 
+// The original table allows NULLs and does not constrain side or status.
 export interface Movement {
-  instrumentId: number
-  side: 'BUY' | 'SELL' | 'CASH_IN' | 'CASH_OUT'
-  status: 'FILLED' | 'NEW' | 'CANCELLED' | 'REJECTED'
-  size: number
-  price: string
+  instrumentId: number | null
+  side: string | null
+  status: string | null
+  size: number | null
+  price: string | null
 }
 
 export interface Position {
   quantity: number
   reserved: number
-  averageCost: Decimal | null
+  averageCost: Fraction | null
 }
 
 export function sellable(position: Position | undefined) {
   return position ? Math.max(0, position.quantity - position.reserved) : 0
+}
+
+function invalidHistory(reason: string): never {
+  throw new DomainError('INVALID_ACCOUNT_HISTORY', reason)
 }
 
 // Replay in execution order (datetime, then id). Pending sales may precede fills.
@@ -26,13 +32,30 @@ export function accountState(movements: Movement[]) {
   const positions = new Map<number, Position>()
 
   for (const { side, status, instrumentId, size, price } of movements) {
-    if (status !== 'FILLED' && status !== 'NEW') continue
-    if (side === 'CASH_IN' || side === 'CASH_OUT') {
-      if (status === 'FILLED') balance = balance.plus(side === 'CASH_IN' ? size : -size)
-      continue
+    if (status === 'CANCELLED' || status === 'REJECTED') continue
+    if (status !== 'FILLED' && status !== 'NEW')
+      invalidHistory('Hay un movimiento con estado desconocido.')
+    if (size === null || !Number.isSafeInteger(size) || size <= 0)
+      invalidHistory('Hay un movimiento con cantidad inválida.')
+
+    switch (side) {
+      case 'CASH_IN':
+      case 'CASH_OUT':
+        if (status === 'FILLED') balance = balance.plus(side === 'CASH_IN' ? size : -size)
+        continue
+      case 'BUY':
+      case 'SELL':
+        break
+      default:
+        invalidHistory('Hay un movimiento de tipo desconocido en la cuenta.')
     }
 
-    const value = new Money(price).times(size)
+    if (!instrumentId) invalidHistory('Hay una orden sin instrumento.')
+    if (price === null) invalidHistory('Hay una orden sin precio en el historial.')
+    const unitPrice = new Money(price)
+    if (!unitPrice.isFinite() || !unitPrice.gt(0))
+      invalidHistory('Hay una orden con precio inválido en el historial.')
+    const value = unitPrice.times(size)
     if (status === 'NEW' && side === 'BUY') {
       reserved = reserved.plus(value)
       continue
@@ -47,9 +70,10 @@ export function accountState(movements: Movement[]) {
       position.quantity += size
       // A buy covering a negative balance starts a new cost basis only for the excess.
       if (position.quantity > 0) {
+        const unitCost = new Fraction(price)
         position.averageCost = position.averageCost
-          ? position.averageCost.times(previous).plus(value).div(position.quantity)
-          : new Money(price)
+          ? position.averageCost.mul(previous).add(unitCost.mul(size)).div(position.quantity)
+          : unitCost
       }
     } else {
       balance = balance.plus(value)

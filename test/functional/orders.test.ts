@@ -146,6 +146,26 @@ it('supports LIMIT for PGR and distinguishes unprocessable requests from persist
   expect((await portfolio(app, id)).cash.available).toBe('626500.00')
 })
 
+it.each([
+  [{ ...market, type: 'LIMIT', quantity: 1 }, 'price', /LIMIT/],
+  [{ ...market, quantity: 1, price: '1.00' }, 'price', /MARKET/],
+  [{ ...market, quantity: 1, amount: '100' }, 'amount', /quantity.*amount.*ambos/],
+  [market, null, /quantity.*amount/],
+  [{ ...market, quantity: 1.5 }, 'quantity', /entero/],
+  [{ ...market, quantity: 1, extra: true }, 'extra', /no permitido/],
+  [{ ...market, amount: 1000 }, 'amount', /texto/],
+  [{ ...market, side: 'UNKNOWN', quantity: 1 }, 'side', /BUY.*SELL/],
+  [{ ...market, type: 'UNKNOWN', quantity: 1 }, 'type', /MARKET.*LIMIT/],
+] as const)('explains invalid order %j', async (payload, field, rule) => {
+  const response = await submit(app, await copyAccount(db), payload)
+  expect(response.statusCode).toBe(400)
+  const { error } = response.json<{
+    error: { code: string; field: string | null; message: string }
+  }>()
+  expect(error).toMatchObject({ code: 'VALIDATION_ERROR', field })
+  expect(error.message).toMatch(rule)
+})
+
 it('rejects malformed requests before writing', async () => {
   const id = await copyAccount(db)
   const buy = { ...market, quantity: 1 }

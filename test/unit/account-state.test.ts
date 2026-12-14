@@ -47,7 +47,7 @@ describe('account state', () => {
     expect(accountState(history).positions.get(47)?.averageCost?.toString()).toBe('200')
     history.push(trade('SELL', 10, '300'), trade('BUY', 2, '0.10'), trade('BUY', 1, '0.20'))
     const state = accountState(history)
-    expect(state.positions.get(47)?.averageCost?.toFixed(5)).toBe('0.13333')
+    expect(state.positions.get(47)?.averageCost?.toFraction()).toBe('2/15')
     expect(fixed(state.balance)).toBe('3249.60')
   })
 

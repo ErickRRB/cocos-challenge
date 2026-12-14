@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify'
 import type { DataSource } from 'typeorm'
+import { maxInt } from '../domain.js'
 import {
   ApiError,
   emptyQuery,
   integer,
-  maxInt,
   nullableString,
   objectSchema,
   parseUserId,

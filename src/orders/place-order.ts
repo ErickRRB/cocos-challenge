@@ -1,7 +1,7 @@
 import type { DataSource } from 'typeorm'
 import { loadAccount, requireUser } from '../db/account-queries.js'
 import { instrumentsById } from '../db/market-queries.js'
-import { ApiError } from '../http.js'
+import { DomainError } from '../domain.js'
 import { evaluateOrder, type OrderInput } from './evaluate-order.js'
 import { canonicalRequest, remember, replay } from './idempotency.js'
 
@@ -15,8 +15,7 @@ export function placeOrder(db: DataSource, userId: number, input: OrderInput, ke
       if (saved) return { order: saved, replayed: true }
     }
     const [instrument] = await instrumentsById(manager, [input.instrumentId])
-    if (!instrument)
-      throw new ApiError(404, 'INSTRUMENT_NOT_FOUND', 'El instrumento no existe.', 'instrumentId')
+    if (!instrument) throw new DomainError('INSTRUMENT_NOT_FOUND', 'El instrumento no existe.')
     const account = await loadAccount(manager, userId)
     const order = evaluateOrder(input, instrument, account)
     const [created] = await manager.query<{ id: number }[]>(

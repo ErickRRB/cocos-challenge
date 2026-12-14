@@ -1,6 +1,6 @@
 import type { EntityManager } from 'typeorm'
 import { fixed, Money } from '../account/money.js'
-import { ApiError } from '../http.js'
+import { DomainError } from '../domain.js'
 import type { OrderInput, evaluateOrder } from './evaluate-order.js'
 
 export type StoredOrder = ReturnType<typeof evaluateOrder> & { id: number; userId: number }
@@ -22,12 +22,7 @@ export async function replay(manager: EntityManager, userId: number, key: string
     [userId, key, body],
   )
   if (saved && !saved.matches)
-    throw new ApiError(
-      409,
-      'IDEMPOTENCY_KEY_CONFLICT',
-      'La clave ya se usó para otra solicitud.',
-      'Idempotency-Key',
-    )
+    throw new DomainError('IDEMPOTENCY_KEY_CONFLICT', 'La clave ya se usó para otra solicitud.')
   return saved?.response
 }
 
