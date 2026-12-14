@@ -1,6 +1,6 @@
 # Portfolio de referencia del usuario 1
 
-Cuenta 10001, importes en ARS. El ejemplo toma las 11 órdenes originales del [SQL de Cocos](https://github.com/cocoscap/cocos-challenge/blob/main/database.sql#L262-L273), cotejadas con Neon, y los cierres del 14/07/2023. Las [decisiones de negocio](decisiones-de-negocio.md) explican las reservas y las métricas. Los ejemplos posteriores parten siempre de esta misma cuenta sin modificaciones.
+La [prueba de portfolio](../test/functional/portfolio.test.ts) usa los 11 movimientos de la cuenta 10001 y los cierres del 14/07/2023 del [SQL de referencia](../db/database.sql). Todos los importes están en ARS.
 
 ## Resultado esperado
 
@@ -20,7 +20,7 @@ Cuenta 10001, importes en ARS. El ejemplo toma las 11 órdenes originales del [S
 | METR | 500 | 500 | $232,00 | $229,50 | $114.750 | −1,08 % | $250 | −8,20 % |
 | BMA | −10 | 0 | $1.520,25 | $1.502,80 | −$15.028 | −1,15 % | Sin dato | Sin dato |
 
-La referencia contiene tres posiciones. LOMA solo tiene una orden pendiente y ARS ya está incluido en el efectivo. Para BMA, la ausencia de costo y rendimiento abierto sigue el criterio acordado para tenencias negativas. Su cantidad, su valor y la variación del instrumento se obtienen directamente de los datos.
+LOMA solo tiene una compra pendiente y ARS ya figura en el efectivo. La [tenencia negativa de BMA](decisiones-de-negocio.md#tenencia-negativa-de-bma) reduce el patrimonio en $15.028.
 
 ## Reconstrucción del efectivo
 
@@ -44,9 +44,9 @@ Las órdenes 5 y 7 reservan 50 × $710 + 60 × $1.500 = **$125.500**. El disponi
 
 ## Dos comprobaciones independientes del patrimonio
 
-Por valuación, $753.000 + $37.034 + $114.750 − $15.028 = **$889.756**. Si se omite BMA se obtienen $904.784. Si se resta la reserva del patrimonio se obtienen $764.256. Ambos valores indican un error.
+Al sumar el efectivo y las tres posiciones, el patrimonio es $753.000 + $37.034 + $114.750 − $15.028 = **$889.756**.
 
-Por movimientos, se suma para cada activo lo obtenido en ventas y su valor actual, y se resta lo gastado en compras.
+El mismo resultado se obtiene al sumar los aportes netos y el resultado de cada activo.
 
 | Activo | Ventas + valor actual − compras | Resultado |
 |---|---|---:|
@@ -55,11 +55,13 @@ Por movimientos, se suma para cada activo lo obtenido en ventas y su valor actua
 | BMA | $45.900 − $15.028 − $30.800 | +$72 |
 | **Total** | | **−$10.244** |
 
-Los $900.000 aportados menos $10.244 también dan **$889.756**. En PAMP, la venta realizó $100 de ganancia y las 40 acciones abiertas pierden $166. El rendimiento abierto usa −$166 sobre $37.200 de costo remanente. En BMA, el resultado monetario de +$72 se puede conciliar sin asignar un rendimiento porcentual a la tenencia negativa.
+Los $900.000 aportados menos $10.244 también dan **$889.756**. La venta de 10 PAMP generó $100 de ganancia y las 40 acciones restantes acumulan una pérdida de $166. El rendimiento abierto usa −$166 sobre $37.200 de costo remanente. En BMA, el resultado monetario de +$72 se puede conciliar sin asignar un rendimiento porcentual a la tenencia negativa.
 
-## Escenarios independientes para pruebas futuras
+## Casos de prueba
 
-| Operación hipotética sobre la cuenta original | Resultado esperado |
+Cada [prueba de órdenes](../test/functional/orders.test.ts) parte de una copia independiente del historial del usuario 1.
+
+| Operación | Resultado esperado |
 |---|---|
 | Compra `LIMIT` de 500 PAMP a $1.255 | `NEW`. Reserva exactamente $627.500 y deja $0 disponibles. El patrimonio sigue en $889.756. |
 | Compra `LIMIT` de 500 PAMP a $1.255,01 | `REJECTED`. Excede el disponible en $5 aunque el efectivo total alcance. |
