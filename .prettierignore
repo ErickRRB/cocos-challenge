@@ -5,3 +5,8 @@ coverage/
 demo/.cloudflare/
 demo/test-results/
 demo/package-lock.json
+demo/.demo.vars*
+demo/demo.vars*
+demo.vars*
+.demo.vars*
+demo/.dev.vars*

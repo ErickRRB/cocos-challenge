@@ -2,7 +2,7 @@
 
 [**Probar la demo online**](https://cocos-challenge-demo.eriickramiirez.workers.dev/)
 
-Cada sesión empieza con el portfolio del usuario 1. Buscá un activo, enviá una orden y revisá su estado en **Órdenes**. **Reiniciar demo** vuelve a los datos originales. Las operaciones son simuladas y solo afectan a tu sesión.
+La demo ejecuta las mismas rutas de Fastify, consultas y transacciones de TypeORM que la API local, con una base PostgreSQL exclusiva para pruebas. Cada sesión empieza con el portfolio del usuario 1. Buscá un activo, enviá una orden y revisá su estado en **Órdenes**. **Reiniciar demo** vuelve a los datos originales. Las operaciones son simuladas y solo afectan a tu sesión.
 
 API REST para consultar el portfolio, buscar acciones y enviar órdenes de compra o venta. Usa Node.js 22, TypeScript, Fastify, TypeORM, PostgreSQL 17 y `decimal.js`. Funciona sin autenticación, según la [consigna](https://github.com/cocoscap/cocos-challenge/blob/main/backend-challenge.md).
 

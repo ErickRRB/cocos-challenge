@@ -31,12 +31,12 @@ const portfolio = objectSchema({
   positions: { type: 'array', items: position },
 })
 
-export function portfolioRoutes(app: FastifyInstance, db: DataSource) {
+export function portfolioRoutes(app: FastifyInstance, database: () => DataSource) {
   app.get<{ Params: { userId: string } }>(
     '/users/:userId/portfolio',
     {
       schema: { params: userParams, querystring: emptyQuery, response: { 200: portfolio } },
     },
-    (request) => getPortfolio(db, parseUserId(request.params.userId)),
+    (request) => getPortfolio(database(), parseUserId(request.params.userId)),
   )
 }

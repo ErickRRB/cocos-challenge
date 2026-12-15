@@ -65,7 +65,9 @@ for (const { name, viewport } of profiles) {
     await page.reload()
     await expect(page.locator('#free')).toContainText('618.241,50')
     await page.locator('#asset').click()
+    const search = page.waitForResponse('**/api/instruments?query=phoenix')
     await page.locator('#query').fill('phoenix')
+    expect((await search).status()).toBe(200)
     await page.locator('#results button').first().click()
     await expect(page.locator('#market')).toBeDisabled()
     await page.locator('#price').fill('100')
@@ -117,4 +119,22 @@ test('two independent evaluators, rejection and retry', async ({
   } finally {
     await other.close()
   }
+})
+
+test('the demo uses the API validation and never exposes a different account', async ({
+  request,
+}) => {
+  const headers = { 'X-Demo-Session': crypto.randomUUID() }
+  const response = await request.post('/api/users/1/orders', {
+    headers,
+    data: { instrumentId: 47, side: 'BUY', type: 'LIMIT', quantity: 1 },
+  })
+  expect(response.status()).toBe(400)
+  expect(await response.json()).toMatchObject({
+    error: { code: 'VALIDATION_ERROR', field: 'price' },
+  })
+  expect((await request.get('/api/users/2/portfolio', { headers })).status()).toBe(404)
+  const portfolio = await request.get('/api/users/1/portfolio', { headers })
+  expect(portfolio.headers()['x-demo-backend']).toBe('Fastify / TypeORM / PostgreSQL')
+  expect(await portfolio.json()).toMatchObject({ cash: { available: '627500.00' } })
 })

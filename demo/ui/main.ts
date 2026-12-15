@@ -26,7 +26,7 @@ import type { Instrument } from '../../src/db/market-queries'
 import type { valuePortfolio } from '../../src/portfolio/valuation'
 import type { StoredOrder } from '../../src/orders/idempotency'
 
-type Portfolio = ReturnType<typeof valuePortfolio> & { orders: StoredOrder[] }
+type Portfolio = ReturnType<typeof valuePortfolio>
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const btn = (id: string) => $<HTMLButtonElement>(id)
 const units = $<HTMLInputElement>('units')
@@ -83,6 +83,7 @@ function sessionId(fresh = false) {
 let session = sessionId()
 let assets: Instrument[] = []
 let data: Portfolio
+let orders: StoredOrder[] = []
 let selected: Instrument
 let hidden = false,
   history = false,
@@ -154,12 +155,12 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api/' + path, {
     ...init,
     headers: { 'X-Demo-Session': session, ...init?.headers },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(22000),
   })
   if (!response.ok) {
     if (response.status >= 500) throw new Error()
-    const result = await response.json<{ error: string }>()
-    throw new RequestError(result.error)
+    const result = await response.json<{ error: { message: string } }>()
+    throw new RequestError(result.error.message)
   }
   return response.json<T>()
 }
@@ -183,7 +184,7 @@ function renderTable() {
     ? ['Activo', 'Orden', 'Cantidad', 'Precio', 'Estado']
     : ['Activo', 'Cantidad', 'Precio / Día', 'Valuación', 'Rendimiento']
   const rows = history
-    ? data.orders.map((o) => {
+    ? orders.map((o) => {
         const asset = assets.find((a) => a.id === o.instrumentId)!
         return (
           '<tr data-id="' +
@@ -308,14 +309,9 @@ function changeUnits(step: number) {
   )
   estimate()
 }
-function results() {
-  const key = query.value.trim().toLowerCase()
-  const list = assets.filter(
-    (a) =>
-      a.ticker.toLowerCase().includes(key) ||
-      a.name.toLowerCase().includes(key) ||
-      names[a.ticker]?.toLowerCase().includes(key),
-  )
+function results(list: Instrument[]) {
+  $('results').removeAttribute('aria-busy')
+  $('results').inert = false
   $('results').innerHTML =
     list
       .map(
@@ -339,13 +335,35 @@ function results() {
 function search() {
   if (!assets.length || sending) return
   query.value = ''
-  results()
+  results(assets)
   picker.showModal()
   query.focus()
 }
-query.oninput = results
+let timer = 0
+query.oninput = () => {
+  clearTimeout(timer)
+  const key = query.value.trim()
+  if (!key) return results(assets)
+  const container = $('results')
+  container.setAttribute('aria-busy', 'true')
+  container.inert = true
+  timer = window.setTimeout(() => void searchFor(key, container), 180)
+}
+async function searchFor(key: string, container: HTMLElement) {
+  try {
+    const list = await api<Instrument[]>('instruments?query=' + encodeURIComponent(key))
+    if (key === query.value.trim()) results(list)
+  } catch {
+    if (key === query.value.trim()) container.textContent = 'No se pudo realizar la búsqueda.'
+  } finally {
+    if (key === query.value.trim()) {
+      container.removeAttribute('aria-busy')
+      container.inert = false
+    }
+  }
+}
 query.onkeydown = (e) => {
-  if (e.key === 'Enter') $('results').querySelector('button')?.click()
+  if (e.key === 'Enter' && !$('results').inert) $('results').querySelector('button')?.click()
 }
 document.onkeydown = (e) => {
   if (
@@ -367,13 +385,28 @@ $('eye').onclick = () => {
   showAccount()
 }
 $('holdings').onclick = () => {
+  historyRequest++
+  $('history').removeAttribute('aria-busy')
   history = false
   renderTable()
 }
-$('history').onclick = () => {
-  history = true
-  renderTable()
+let historyRequest = 0
+async function showHistory() {
+  const id = ++historyRequest
+  $('history').setAttribute('aria-busy', 'true')
+  try {
+    const list = await api<StoredOrder[]>('demo/history')
+    if (id !== historyRequest) return
+    orders = list
+    history = true
+    renderTable()
+  } catch {
+    notify('No se pudieron cargar las órdenes.', true)
+  } finally {
+    if (id === historyRequest) $('history').removeAttribute('aria-busy')
+  }
 }
+$('history').onclick = () => void showHistory()
 $('buy').onclick = () => {
   buy = true
   estimate()
@@ -410,6 +443,8 @@ $('restart').onclick = () => {
   session = sessionId(true)
   retryOrder = undefined
   history = false
+  historyRequest++
+  $('history').removeAttribute('aria-busy')
   buy = true
   byAmount = false
   units.inputMode = 'numeric'
@@ -423,7 +458,7 @@ async function load() {
   try {
     const [account, list] = await Promise.all([
       api<Portfolio>('users/1/portfolio'),
-      api<Instrument[]>('instruments'),
+      api<Instrument[]>('demo/catalog'),
     ])
     data = account
     assets = list
@@ -461,6 +496,7 @@ async function submit() {
     data = await api<Portfolio>('users/1/portfolio')
     retryOrder = undefined
     showAccount()
+    if (history) void showHistory()
     const rejected = order.status === 'REJECTED'
     const detail = rejected
       ? order.rejectionReason === 'INSUFFICIENT_FUNDS'

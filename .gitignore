@@ -3,6 +3,8 @@ dist/
 coverage/
 .env
 .env.*
+demo.vars*
+.demo.vars*
 !.env.example
 *.log
 *.tsbuildinfo

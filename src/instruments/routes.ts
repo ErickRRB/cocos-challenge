@@ -11,7 +11,7 @@ const instrument = objectSchema({
   priceDate: nullableString,
 })
 
-export function instrumentRoutes(app: FastifyInstance, db: DataSource) {
+export function instrumentRoutes(app: FastifyInstance, database: () => DataSource) {
   app.get<{ Querystring: { query: string } }>(
     '/instruments',
     {
@@ -22,6 +22,6 @@ export function instrumentRoutes(app: FastifyInstance, db: DataSource) {
         response: { 200: { type: 'array', items: instrument } },
       },
     },
-    (request) => searchInstruments(db.manager, request.query.query.trim()),
+    (request) => searchInstruments(database().manager, request.query.query.trim()),
   )
 }

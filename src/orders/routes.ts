@@ -47,7 +47,7 @@ const order = objectSchema({
   rejectionReason: nullableString,
 })
 
-export function orderRoutes(app: FastifyInstance, db: DataSource) {
+export function orderRoutes(app: FastifyInstance, database: () => DataSource) {
   app.post<{
     Params: { userId: string }
     Body: OrderInput
@@ -80,7 +80,7 @@ export function orderRoutes(app: FastifyInstance, db: DataSource) {
     async (request, reply) => {
       const userId = parseUserId(request.params.userId)
       const key = request.headers['idempotency-key']
-      const { order: result, replayed } = await placeOrder(db, userId, request.body, key)
+      const { order: result, replayed } = await placeOrder(database(), userId, request.body, key)
       if (key) reply.header('Idempotency-Replayed', String(replayed))
       return reply
         .code(201)
